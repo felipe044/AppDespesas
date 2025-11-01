@@ -1,98 +1,147 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { useEffect, useState, useCallback } from "react";
+import {Text, View, TouchableOpacity, ScrollView, StyleSheet} from "react-native";
+import { useSQLiteContext } from "expo-sqlite";
+import { router } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
+import { Ionicons } from "@expo/vector-icons";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+type Despesa = {
+  id: number;
+  nome: string;
+  valor: number;
+};
 
-export default function HomeScreen() {
+export default function TelaHome() {
+  const db = useSQLiteContext();
+  const [despesas, setDespesas] = useState<Despesa[]>([]);
+
+  async function carregarDespesas() {
+    const resultado = await db.getAllAsync("SELECT * FROM despesas");
+    setDespesas(resultado as Despesa[]);
+  }
+
+  useFocusEffect(
+    useCallback(() => {
+      carregarDespesas();
+    }, [])
+  );
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <View style={styles.container}>
+      {/* Cabeçalho */}
+      <View style={styles.header}>
+        <Text style={styles.titulo}>Meus Gastos</Text>
+      </View>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+      {/* Corpo branco */}
+      <View style={styles.corpo}>
+        <View style={styles.cabecalhoLista}>
+          <Text style={styles.labelColuna}>Despesas:</Text>
+          <Text style={[styles.labelColuna, {paddingRight: 120}]}>Custo:</Text>
+        </View>
+
+        <ScrollView contentContainerStyle={{ paddingBottom: 100 }}>
+          {despesas.map((item) => (
+            <View key={item.id} style={styles.linha}>
+              <Text style={styles.itemNome}>{item.nome}</Text>
+              <Text style={styles.itemValor}>
+                R$ {item.valor.toFixed(2).replace(".", ",")}
+              </Text>
+
+              <TouchableOpacity
+                style={styles.botaoEditar}
+                onPress={() => router.push(`/editarDespesa?id=${item.id}`)}
+              >
+                <Ionicons name="create-outline" size={18} color="#fff" />
+              </TouchableOpacity>
+            </View>
+          ))}
+        </ScrollView>
+      </View>
+
+      {/* Botão de adicionar despesa */}
+      <TouchableOpacity
+        onPress={() => router.push("/novaDespesa") }
+        style={styles.addDespesa}
+      >
+        <Text style={styles.textoBotaoAddDespesa}>Adicionar despesa</Text>
+      </TouchableOpacity>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    flex: 1,
+    backgroundColor: "#237ffa",
+    alignItems: "center",
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  header: {
+    width: "100%",
+    alignItems: "center",
+    paddingTop: 60,
+    paddingBottom: 40,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  titulo: {
+    fontSize: 36,
+    fontWeight: "bold",
+    color: "#fff",
+  },
+  corpo: {
+    flex: 1,
+    backgroundColor: "#fff",
+    width: "100%",
+    borderTopLeftRadius: 40,
+    borderTopRightRadius: 40,
+    paddingVertical: 30,
+    paddingHorizontal: 25,
+  },
+  cabecalhoLista: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 10,
+    paddingHorizontal: 10,
+  },
+  labelColuna: {
+    fontWeight: "bold",
+    fontSize: 18,
+  },
+  linha: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#fff",
+    marginBottom: 10,
+    paddingHorizontal: 10,
+  },
+  itemNome: {
+    fontSize: 16,
+    width: "40%",
+  },
+  itemValor: {
+    fontSize: 16,
+    width: "30%",
+  },
+  botaoEditar: {
+    backgroundColor: "#237ffa",
+    borderRadius: 8,
+    width: 35,
+    height: 30,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  addDespesa: {
+    position: "absolute",
+    bottom: 30,
+    alignSelf: "center",
+    backgroundColor: "#237ffa",
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 30,
+  },
+  textoBotaoAddDespesa: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#fff",
   },
 });

@@ -1,0 +1,7 @@
+As funções principais da API assíncrona são:
+
+db.runAsync(sql, params) → executa comandos (INSERT, UPDATE, DELETE)
+
+db.getAllAsync(sql, params) → retorna várias linhas (SELECT)
+
+db.getFirstAsync(sql, params) → retorna uma única linha (SELECT com 1 resultado)
